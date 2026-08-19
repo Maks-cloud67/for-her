@@ -2,26 +2,91 @@ document.addEventListener('DOMContentLoaded', function () {
     const yesBtn = document.getElementById('yesBtn');
     const noBtn = document.getElementById('noBtn');
     const messageDiv = document.getElementById('message');
+    const container = document.querySelector('.container');
+    const buttonsContainer = document.querySelector('.buttons');
 
-    // Убегающая кнопка "Нет"
-    noBtn.addEventListener('mouseover', function () {
+    // Запоминаем начальное положение кнопки "Нет"
+    let noBtnOriginalPosition = null;
+
+    // Функция для безопасного перемещения кнопки "Нет"
+    function moveNoButton() {
+        // Получаем размеры окна
         const windowWidth = window.innerWidth;
         const windowHeight = window.innerHeight;
-        const btnRect = noBtn.getBoundingClientRect();
-        const btnWidth = btnRect.width;
-        const btnHeight = btnRect.height;
 
-        const maxX = windowWidth - btnWidth - 20;
-        const maxY = windowHeight - btnHeight - 20;
+        // Получаем размеры кнопки "Нет"
+        const btnWidth = noBtn.offsetWidth;
+        const btnHeight = noBtn.offsetHeight;
 
-        const randomX = Math.floor(Math.random() * maxX);
-        const randomY = Math.floor(Math.random() * maxY);
+        // Получаем размеры кнопки "Да"
+        const yesBtnRect = yesBtn.getBoundingClientRect();
 
+        // Отступы от краёв экрана (чтобы кнопка не вылетала)
+        const padding = 20;
+
+        // Максимальные координаты (с учётом размеров кнопки)
+        const maxX = windowWidth - btnWidth - padding;
+        const maxY = windowHeight - btnHeight - padding;
+
+        // Минимальные координаты (чтобы не улетала вверх/влево)
+        const minX = padding;
+        const minY = padding;
+
+        // Пытаемся найти безопасное место для кнопки
+        let attempts = 0;
+        let foundSafePosition = false;
+        let randomX, randomY;
+
+        while (!foundSafePosition && attempts < 50) {
+            // Генерируем случайные координаты
+            randomX = Math.floor(Math.random() * (maxX - minX + 1)) + minX;
+            randomY = Math.floor(Math.random() * (maxY - minY + 1)) + minY;
+
+            // Проверяем, не пересекается ли с кнопкой "Да"
+            const noBtnRect = {
+                left: randomX,
+                right: randomX + btnWidth,
+                top: randomY,
+                bottom: randomY + btnHeight
+            };
+
+            // Проверяем пересечение с кнопкой "Да" (с запасом в 30px)
+            const margin = 30;
+            const isOverlapping = !(
+                noBtnRect.right + margin < yesBtnRect.left ||
+                noBtnRect.left - margin > yesBtnRect.right ||
+                noBtnRect.bottom + margin < yesBtnRect.top ||
+                noBtnRect.top - margin > yesBtnRect.bottom
+            );
+
+            // Проверяем, что кнопка не выходит за пределы экрана
+            const isWithinBounds = (
+                randomX >= padding &&
+                randomX + btnWidth <= windowWidth - padding &&
+                randomY >= padding &&
+                randomY + btnHeight <= windowHeight - padding
+            );
+
+            if (!isOverlapping && isWithinBounds) {
+                foundSafePosition = true;
+            }
+
+            attempts++;
+        }
+
+        // Если безопасное место не найдено, ставим в угол
+        if (!foundSafePosition) {
+            randomX = padding;
+            randomY = padding;
+        }
+
+        // Перемещаем кнопку
         noBtn.style.position = 'fixed';
         noBtn.style.left = randomX + 'px';
         noBtn.style.top = randomY + 'px';
         noBtn.style.zIndex = '9999';
 
+        // Меняем текст на жалобный
         const sadMessages = [
             'Ну пожалуйста! 🥺',
             'Ты серьёзно? 😢',
@@ -31,27 +96,46 @@ document.addEventListener('DOMContentLoaded', function () {
             'Ты же меня любишь! ❤️‍🩹',
             'Ну не надо! 😩',
             'Я обижусь! 😤',
-            'Попробуй ещё раз!',
+            'Попробуй ещё раз! 🤡',
             'Да ты издеваешься! 🤣'
         ];
         const randomIndex = Math.floor(Math.random() * sadMessages.length);
         noBtn.textContent = sadMessages[randomIndex];
 
+        // Меняем цвет
         const randomColor = '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0');
         noBtn.style.background = randomColor;
-        noBtn.style.transform = 'rotate(' + (Math.random() * 10 - 5) + 'deg) scale(1.1)';
+
+        // Добавляем лёгкий поворот
+        const rotation = (Math.random() - 0.5) * 20;
+        noBtn.style.transform = 'rotate(' + rotation + 'deg) scale(1.05)';
+    }
+
+    // При наведении мыши — убегаем
+    noBtn.addEventListener('mouseover', function (e) {
+        e.preventDefault();
+        moveNoButton();
     });
 
-    // Если вдруг нажали на "Нет" — всё равно убегаем
+    // При клике — тоже убегаем (на случай, если поймают)
     noBtn.addEventListener('click', function (e) {
         e.preventDefault();
-        noBtn.dispatchEvent(new Event('mouseover'));
+        e.stopPropagation();
+        moveNoButton();
     });
 
-    // Нажатие на "Да"
-    yesBtn.addEventListener('click', function () {
-        document.querySelector('.buttons').style.display = 'none';
+    // Для мобильных устройств (касание пальцем)
+    noBtn.addEventListener('touchstart', function (e) {
+        e.preventDefault();
+        moveNoButton();
+    });
 
+    // Кнопка "Да" — счастье и любовь
+    yesBtn.addEventListener('click', function () {
+        // Прячем кнопки
+        buttonsContainer.style.display = 'none';
+
+        // Показываем сообщение
         messageDiv.innerHTML = `
             ❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️<br>
             <span style="font-size: 2.5rem; color: #ff3b6f;">
